@@ -17,7 +17,7 @@ use mpl_core::{
 
 use crate::{
     constants::UPDATE_AUTHORITY, error::StakingError, state::MplCore, StakeState, LAST_CLAIMED_AT,
-    REWARDS_MINT, STAKED_COUNT, STAKED_KEY, STAKE_STATE,
+    REWARDS_MINT, STAKED_AT, STAKED_COUNT, STAKED_KEY, STAKE_STATE,
 };
 
 #[derive(Accounts)]
@@ -147,6 +147,7 @@ pub fn handler(ctx: Context<Unstake>) -> Result<()> {
     let attributes = attributes_fetched.ok_or(StakingError::MissingAttributes)?;
     let current_timestamp = Clock::get()?.unix_timestamp;
 
+    let mut staked_at: i64 = 0;
     let mut last_claimed_at: i64 = 0;
 
     let mut attributes_list: Vec<Attribute> = Vec::with_capacity(attributes.attribute_list.len());
@@ -154,6 +155,11 @@ pub fn handler(ctx: Context<Unstake>) -> Result<()> {
     for attribute in &attributes.attribute_list {
         if attribute.key == STAKED_KEY {
             require!(attribute.value != "false", StakingError::AssetNotStaked);
+        } else if attribute.key == STAKED_AT {
+            staked_at = attribute
+                .value
+                .parse::<i64>()
+                .map_err(|_| StakingError::InvalidTimestamp)?;
         } else if attribute.key == LAST_CLAIMED_AT {
             last_claimed_at = attribute
                 .value
@@ -164,8 +170,22 @@ pub fn handler(ctx: Context<Unstake>) -> Result<()> {
         }
     }
 
+    require!(staked_at > 0, StakingError::InvalidTimestamp);
     require!(last_claimed_at > 0, StakingError::InvalidTimestamp);
 
+    // Freeze period is measured from the original stake time, not last claim.
+    let total_staked_days = current_timestamp
+        .checked_sub(staked_at)
+        .ok_or(StakingError::InvalidTimestamp)?
+        .checked_div(SECONDS_PER_DAY as i64)
+        .ok_or(StakingError::InvalidTimestamp)?;
+
+    require!(
+        total_staked_days >= ctx.accounts.stake_state.freeze_period as i64,
+        StakingError::FreezePeriodNotElapsed
+    );
+
+    // Rewards are calculated from the last claim (or stake if never claimed).
     let elapsed_time = current_timestamp
         .checked_sub(last_claimed_at)
         .ok_or(StakingError::InvalidTimestamp)?;
@@ -173,11 +193,6 @@ pub fn handler(ctx: Context<Unstake>) -> Result<()> {
     let staked_days = elapsed_time
         .checked_div(SECONDS_PER_DAY as i64)
         .ok_or(StakingError::InvalidTimestamp)?;
-
-    require!(
-        staked_days >= ctx.accounts.stake_state.freeze_period as i64,
-        StakingError::FreezePeriodNotElapsed
-    );
 
     attributes_list.retain(|attribute| attribute.key != LAST_CLAIMED_AT);
 

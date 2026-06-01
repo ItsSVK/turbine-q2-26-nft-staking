@@ -90,3 +90,8 @@ Tests are written in Rust using [LiteSVM](https://github.com/LiteSVM/litesvm) �
 - `test_claim_reward` — reward formula, `last_claimed_at` reset, error paths
 - `test_unstake` — freeze period enforcement, reward payout on exit, re-stake after unstake
 - `test_integration` — full lifecycle and multi-user scenarios
+
+### All tests passing
+
+![tests passing 1](assets/nft-staking-1.png)
+![tests passing 2](assets/nft-staking-2.png)

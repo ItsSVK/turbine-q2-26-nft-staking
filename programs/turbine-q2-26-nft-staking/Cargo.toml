@@ -28,6 +28,7 @@ mpl-core={version = "0.11.1", features = ["anchor"]}
 [dev-dependencies]
 litesvm = "0.6"
 solana-sdk = "2"
+spl-associated-token-account = "6"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

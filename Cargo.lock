@@ -5455,6 +5455,7 @@ dependencies = [
  "litesvm",
  "mpl-core",
  "solana-sdk",
+ "spl-associated-token-account",
 ]
 
 [[package]]

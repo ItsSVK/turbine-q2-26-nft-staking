@@ -1,12 +1,7 @@
-/// Common test infrastructure for the NFT staking program.
-///
-/// Builds every instruction manually using:
-///   - The 8-byte Anchor discriminator (SHA256 of "global:<ix_name>")[..8]
-///   - Borsh-serialized arguments appended after
-///   - `ToAccountMetas` on the account structs exposed by the program crate
-///
-/// This avoids the need for the `::client::` module that Anchor only
-/// generates when `anchor-client` is used.
+// Items in this shared module are used across multiple test binaries; each
+// binary only uses a subset, so dead_code warnings are expected false positives.
+#![allow(dead_code)]
+
 use anchor_lang::{prelude::Pubkey, solana_program::system_program, AnchorDeserialize, InstructionData, ToAccountMetas};
 use litesvm::LiteSVM;
 use solana_sdk::{
@@ -149,13 +144,6 @@ impl TestContext {
         clock = self.svm.get_sysvar::<Clock>();
         clock.unix_timestamp += seconds as i64;
         self.svm.set_sysvar(&clock);
-    }
-
-    /// Fund a new keypair with `lamports` and return it.
-    pub fn funded_keypair(&mut self, lamports: u64) -> Keypair {
-        let kp = Keypair::new();
-        self.svm.airdrop(&kp.pubkey(), lamports).unwrap();
-        kp
     }
 
     /// Fetch and deserialize an Anchor account from the SVM.
